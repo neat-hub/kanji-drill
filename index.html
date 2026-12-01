@@ -123,6 +123,24 @@ body{padding:0;display:block;overflow:hidden}
   .right-col{margin-top:10px}
   .canvas-area{width:min(420px,100%)}
 }
+
+/* ===== 苦手漢字の自動復習・記録の取り扱い ===== */
+.review-btn{border-color:#ab47bc;color:#7b1fa2}
+.review-btn.has-due{background:#f3e5f5;box-shadow:0 0 0 2px #e1bee7}
+.review-btn.is-empty{opacity:.65}
+.privacy-note{margin:8px 0 0;font-size:.74rem;color:#78909c;line-height:1.5}
+.privacy-box{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:12px;padding:10px 12px;font-size:.88rem;line-height:1.6;color:#2e5d34;margin-bottom:12px;text-align:left}
+.review-chip{display:inline-block;min-width:34px;padding:2px 8px;margin:2px;border-radius:8px;background:#f3e5f5;color:#6a1b9a;font-size:1.3rem;font-weight:bold}
+.erase-confirm{display:none;background:#ffebee;border:2px solid #ef9a9a;border-radius:12px;padding:10px;margin-top:8px;font-weight:bold;color:#c62828;text-align:center;line-height:1.5}
+.erase-done{display:none;margin-top:8px;color:#2e7d32;font-weight:bold}
+@media (max-height:760px){
+  .reward-modal-content{max-height:95vh;max-height:95dvh;padding:12px 16px}
+  .reward-modal-content h2{font-size:1.15rem;margin-bottom:6px!important}
+  .reward-modal-content .grade-progress-row{padding:3px 8px;font-size:.88rem}
+  .reward-modal-content #modalGradeList{margin-bottom:8px!important}
+  .reward-modal-content .privacy-box{padding:6px 10px;font-size:.82rem;margin-bottom:8px}
+  .reward-modal-content .review-chip{font-size:1.1rem;padding:1px 6px}
+}
 </style>  
 </head>  
 <body>  
@@ -139,6 +157,19 @@ body{padding:0;display:block;overflow:hidden}
       <h2 style="margin-top:0;color:#e65100" id="modalTitle">🏆 がんばりスタンプ帳</h2>  
       <div id="modalSummary" style="font-weight:bold;margin-bottom:12px"></div>  
       <div id="modalGradeList" style="margin-bottom:16px"></div>  
+      <div style="margin-bottom:12px"><div id="modalReviewTitle" style="font-weight:bold;margin-bottom:6px"></div><div id="modalReviewList"></div></div>
+      <div class="privacy-box" id="modalPrivacy"></div>
+      <div style="margin-bottom:14px">
+        <button class="action-btn btn-clear" id="eraseBtn" onclick="askErase()">🗑️ きろくを ぜんぶ けす</button>
+        <div class="erase-confirm" id="eraseConfirm">
+          <div id="eraseAsk"></div>
+          <div class="controls" style="margin:8px 0 0">
+            <button class="action-btn btn-clear" id="eraseYes" onclick="doErase()">けす</button>
+            <button class="action-btn btn-undo" id="eraseNo" onclick="cancelErase()">やめる</button>
+          </div>
+        </div>
+        <div class="erase-done" id="eraseDone"></div>
+      </div>
       <div id="storageNote" style="font-size:.8rem;color:#888;margin-bottom:12px"></div>  
       <button class="action-btn btn-next" onclick="closeRewardModal()">とじる</button>  
     </div>  
@@ -154,7 +185,8 @@ body{padding:0;display:block;overflow:hidden}
   </div>  
   <div class="settings-bar">  
     <button class="mode-btn active" id="btnSet5" onclick="changeSetSize(5,this)">1かい 5もん</button>  
-    <button class="mode-btn" id="btnSet10" onclick="changeSetSize(10,this)">1かい 10もん</button>  
+    <button class="mode-btn" id="btnSet10" onclick="changeSetSize(10,this)">1かい 10もん</button>
+    <button class="mode-btn review-btn" id="reviewBtn" onclick="startReviewSet()">🔁 ふくしゅう</button>  
   </div>  
   <div class="empty-notice" id="emptyNotice"></div>
 
@@ -191,6 +223,7 @@ body{padding:0;display:block;overflow:hidden}
       <button class="action-btn btn-check" id="restartBtn" onclick="startNewSet()">🔄 もういちど ちょうせんする</button>  
     </div>  
   </div>
+<p class="privacy-note" id="privacyNote"></p>
 </div><!-- /left-col -->
 <div class="right-col" id="canvasPane">
     <div class="canvas-area" role="group" aria-label="漢字を書く場所">  
@@ -797,8 +830,8 @@ function updateUILanguage(){
   $('checkBtn').textContent = u ? '⭕ 答え合わせ' : '⭕ こたえあわせ';  
   $('replayBtn').textContent = u ? '▶️ 書き順を見る' : '▶️ かきじゅんを みる';  
   $('restartBtn').textContent = u ? '🔄 もう一度挑戦する' : '🔄 もういちど ちょうせんする';  
-  renderRewardBar();  
-}  
+  renderRewardBar(); renderReviewBtn(); renderPrivacyNote();
+}
 function showToast(msg){  
   var t=$('toastMsg'); t.textContent=msg; t.style.display='block';  
   if(toastTimer) clearTimeout(toastTimer);  
@@ -820,10 +853,10 @@ function changeSetSize(n,btn){
   startNewSet();  
 }
 
-function startNewSet(custom){  
+function startNewSet(custom,opts){  
   custom = Array.isArray(custom) ? custom : null;   // ボタンのclickイベントが渡されても無視する  
-  isReviewMode = !!custom; hideToast();  
-  if(custom){ questions = custom.slice(); }  
+  isReviewMode = !!custom; hideToast(); dueSet={};  
+  if(custom){ questions = custom.slice(); if(opts&&opts.due) custom.forEach(function(i){ dueSet[i[0]]=true; }); }  
   else {  
     var pool = currentGrade==='tricky'  
       ? KANJI_DATA.filter(function(i){ return i[4]===true; })  
@@ -832,7 +865,12 @@ function startNewSet(custom){
       setCanvasPane(false); $('quizScreen').style.display='none'; $('resultScreen').style.display='none';var n=$('emptyNotice'); n.style.display='block'; n.textContent=currentGrade+'年生の漢字データは準備中です。';  
       return;  
     }  
-    questions = pool.slice().sort(function(){ return Math.random()-0.5; }).slice(0,Math.min(setSize,pool.length));  
+    var n=Math.min(setSize,pool.length);
+    // 日をまたいだ「ふくしゅう」の漢字を、この学年の問題に自動でまぜる
+    var due=dueReviewItems().filter(function(i){ return pool.indexOf(i)>=0; }).slice(0,Math.min(REVIEW_MAX_IN_SET,n));
+    var rest=pool.filter(function(i){ return due.indexOf(i)<0; }).sort(function(){ return Math.random()-0.5; }).slice(0,n-due.length);
+    questions = due.concat(rest).sort(function(){ return Math.random()-0.5; });
+    due.forEach(function(i){ dueSet[i[0]]=true; });  
   }  
   $('emptyNotice').style.display='none';  
   currentIndex=0; results=[];  
@@ -854,6 +892,7 @@ async function loadQuestion(){
   if(isReviewMode) $('gradeBadge').textContent = u ? '💪 まちがい復習中' : '💪 まちがい ふくしゅうちゅう';  
   else if(currentGrade==='tricky') $('gradeBadge').textContent = '🔥 筆順とっくん（'+q[3]+'年）';  
   else $('gradeBadge').textContent = u ? q[3]+'年生の漢字' : q[3]+'ねんせいの かんじ';  
+  if(dueSet[q[0]]) $('gradeBadge').textContent = (u?'🔁 復習（':'🔁 ふくしゅう（')+q[3]+(u?'年）':'ねん）');
   $('readingText').textContent = q[1];  
   $('sentenceText').innerHTML=q[2].replace(/【(.+?)】/,'<span class="target-blank">$1</span>');  
   $('feedbackBox').style.display='none';  
@@ -1069,7 +1108,11 @@ function showResultFeedback(kind,msg,target){
     return;  
   }  
   results.push({kanji:target,reading:questions[currentIndex][1],isCorrect:kind==='ok',rawItem:questions[currentIndex]});  
-  if(kind==='ok') recordCorrectAnswer(target,questions[currentIndex][3]); else playStrokeAnimation();  
+  touchLastUse();
+  if(kind==='ok'){
+    recordCorrectAnswer(target,questions[currentIndex][3]);
+    if(recordReviewResult(target,true)==='cleared' && dueSet[target]) $('feedbackMessage').innerHTML+='<br>🌟 '+(isUpper()?'復習クリア！この漢字はもう大丈夫です！':'ふくしゅう クリア！ もう だいじょうぶ！');
+  } else { playStrokeAnimation(); recordReviewResult(target,false); }  
 }
 
 function playStrokeAnimation(){  
@@ -1110,6 +1153,7 @@ function showFinalResult(){
     var lab = r.isCorrect ? (u?'⭕ 正解':'⭕ せいかい') : (u?'💪 もう一度':'💪 もういちど');  
     h+='<div class="review-item"><div><span style="color:#888;margin-right:8px">'+(i+1)+'.</span><span class="review-kanji">'+r.kanji+'</span><span>（'+r.reading+'）</span></div><div style="font-weight:bold;color:'+(r.isCorrect?'#2e7d32':'#e65100')+'">'+lab+'</div></div>';  
   });  
+  if(ng>0) h+='<div style="margin-top:10px;font-weight:bold;color:#7b1fa2">📅 '+(u?'まちがえた漢字は、明日また出てきます！':'まちがえた かんじは、あした また でてくるよ！')+'</div>';
   $('reviewList').innerHTML=h;  
 }
 
@@ -1157,13 +1201,93 @@ function openRewardModal(){
   }  
   $('modalGradeList').innerHTML=h;  
   $('storageNote').textContent = safeStore.persistent ? '' : '※ この表示方法では記録をずっと保存できません。ページを閉じると消えます。';  
+  renderModalReview(); cancelErase(); $('eraseDone').style.display='none';
   $('rewardModal').style.display='flex';  
 }  
 function closeRewardModal(){ $('rewardModal').style.display='none'; }
 
+
+// ---------- 苦手漢字の自動復習 ＆ 記録の自動削除 ----------
+// 保存するのは「漢字ごとの まちがえた回数(m)・最後に書いた日(d)」だけ。名前などは一切持たない。
+// m は まちがえると +1、べつの日に正解すると -1、0になると記録から消える（＝ふくしゅうクリア）。
+const REVIEW_KEY='kanji_drill_review_v1', LASTUSE_KEY='kanji_drill_lastuse_v1';
+const EXPIRE_DAYS=30, REVIEW_MAX_IN_SET=2, MISS_CAP=5;
+let dueSet={};
+function dayNum(str){ var p=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||''); return p ? Math.floor(Date.UTC(+p[1],+p[2]-1,+p[3])/86400000) : NaN; }
+function touchLastUse(){ safeStore.setItem(LASTUSE_KEY,todayStr()); }
+function eraseAllRecords(){
+  [REWARD_KEY,REVIEW_KEY,LASTUSE_KEY].forEach(function(k){ safeStore.removeItem(k); });
+}
+function purgeIfExpired(){
+  var gap=dayNum(todayStr())-dayNum(safeStore.getItem(LASTUSE_KEY));
+  if(!isNaN(gap) && gap>=EXPIRE_DAYS) eraseAllRecords();   // 30日つかわなかったら ぜんぶ消す
+  touchLastUse();
+}
+function loadReview(){
+  try { var d=JSON.parse(safeStore.getItem(REVIEW_KEY)||'{}'); return (d&&typeof d==='object'&&!Array.isArray(d)) ? d : {}; }
+  catch(e){ return {}; }
+}
+function saveReview(d){ try{ safeStore.setItem(REVIEW_KEY,JSON.stringify(d)); }catch(e){} }
+function recordReviewResult(k,ok){
+  var d=loadReview(), t=todayStr(), e=d[k], res='none';
+  if(!ok){
+    d[k]={m:e?Math.min((e.m|0)+1,MISS_CAP):1, d:t}; res='miss';
+  } else if(e && e.d!==t){            // 同じ日の正解ではクリアにしない（日をあけて思い出せるか見る）
+    var m=(e.m|0)-1;
+    if(m<=0){ delete d[k]; res='cleared'; } else { d[k]={m:m,d:t}; res='down'; }
+  } else return 'none';
+  saveReview(d); renderReviewBtn(); return res;
+}
+function dueReviewItems(){
+  var d=loadReview(), t=todayStr(), out=[];
+  Object.keys(d).forEach(function(k){
+    var e=d[k]; if(!e || !(e.d<t)) return;
+    var it=KANJI_DATA.find(function(i){ return i[0]===k; });
+    if(it) out.push({it:it,m:e.m|0,d:e.d});
+  });
+  out.sort(function(a,b){ return (b.m-a.m) || (a.d<b.d?-1:a.d>b.d?1:0); });
+  return out.map(function(o){ return o.it; });
+}
+function renderReviewBtn(){
+  var b=$('reviewBtn'); if(!b) return;
+  var n=dueReviewItems().length, u=isUpper();
+  b.textContent='🔁 '+(u?'復習':'ふくしゅう')+'（'+n+'）';
+  b.classList.toggle('has-due',n>0); b.classList.toggle('is-empty',n===0);
+}
+function startReviewSet(){
+  var due=dueReviewItems();
+  if(!due.length){ showToast(isUpper()?'今日の復習はありません。えらい！✨':'きょうの ふくしゅうは ないよ。えらい！✨'); return; }
+  startNewSet(due.slice(0,setSize),{due:true});
+}
+function privacyText(){
+  return isUpper()
+    ? '記録はこの端末の中だけにあります。ほかの場所には送られません。30日使わないと、自動で消えます。'
+    : 'きろくは この たんまつの なかだけに あります。ほかには おくられないよ。30にち つかわないと、じどうで きえるよ。';
+}
+function renderPrivacyNote(){ var e=$('privacyNote'); if(e) e.textContent='🔒 '+privacyText(); }
+function renderModalReview(){
+  var u=isUpper(), d=loadReview(), keys=Object.keys(d).filter(function(k){ return KANJI_DATA.some(function(i){ return i[0]===k; }); });
+  $('modalReviewTitle').textContent = u ? '🔁 復習する漢字（'+keys.length+'字）' : '🔁 ふくしゅう する かんじ（'+keys.length+'じ）';
+  var box=$('modalReviewList'); box.textContent='';
+  if(!keys.length){ box.textContent = u ? 'いまは ありません。' : 'いまは ないよ。'; }
+  keys.slice(0,40).forEach(function(k){ var c=document.createElement('span'); c.className='review-chip'; c.textContent=k; box.appendChild(c); });
+  $('modalPrivacy').textContent='🔒 '+privacyText();
+  $('eraseBtn').textContent = u ? '🗑️ 記録を全部消す' : '🗑️ きろくを ぜんぶ けす';
+  $('eraseAsk').textContent = u ? '本当に全部消しますか？（スタンプも復習も消えます）' : 'ほんとうに ぜんぶ けす？（スタンプも ふくしゅうも きえるよ）';
+  $('eraseYes').textContent = u ? '消す' : 'けす';
+  $('eraseNo').textContent = u ? 'やめる' : 'やめる';
+}
+function askErase(){ $('eraseConfirm').style.display='block'; $('eraseBtn').style.display='none'; try{ $('eraseConfirm').scrollIntoView({block:'nearest'}); }catch(e){} }
+function cancelErase(){ $('eraseConfirm').style.display='none'; $('eraseBtn').style.display=''; }
+function doErase(){
+  eraseAllRecords();
+  cancelErase(); renderRewardBar(); renderReviewBtn(); openRewardModal();
+  var e=$('eraseDone'); e.textContent=isUpper()?'✅ 記録を消しました。':'✅ きろくを けしたよ。'; e.style.display='block';
+}
+
 // ---------- 起動 ----------  
 function initApp(){  
-  try { setupCanvasEvents(); updateUILanguage(); startNewSet(); }  
+  try { purgeIfExpired(); setupCanvasEvents(); updateUILanguage(); startNewSet(); }  
   catch(err){ console.error('初期化エラー:',err); showToast('起動中に問題が発生しました。再読み込みしてください。'); }  
 }  
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initApp); else initApp();  
