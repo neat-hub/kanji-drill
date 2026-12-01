@@ -87,10 +87,47 @@ button:focus-visible{outline:3px solid #0d47a1;outline-offset:3px}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* ===== Chromebook 1画面レイアウト：左=設定・問題 / 右=手書き枠 ===== */
+html,body{height:100%}
+body{padding:0;display:block;overflow:hidden}
+.container{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding:10px 12px;display:grid;grid-template-columns:minmax(300px,38%) minmax(0,1fr);gap:14px;text-align:center}
+.left-col{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.right-col{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.canvas-area{width:min(100%,calc(100vh - 44px));width:min(100%,calc(100dvh - 44px));height:auto;max-width:100%;margin:0;aspect-ratio:1/1}
+.container.no-canvas{grid-template-columns:minmax(0,680px);justify-content:center}
+.container.no-canvas .right-col{display:none}
+/* 左列をコンパクトに */
+.left-col h1{font-size:1.1rem;margin:0 0 4px}
+.left-col .help-note{margin:0 0 6px;font-size:.78rem;line-height:1.45;max-width:none}
+.left-col .reward-bar{padding:4px 10px;margin-bottom:6px;font-size:.82rem}
+.left-col .reward-badge{padding:2px 8px}
+.left-col .btn-stamp-book{padding:4px 10px;min-height:34px;font-size:.8rem}
+.left-col button{min-height:36px}
+.left-col .grade-bar,.left-col .settings-bar{gap:5px;margin-bottom:6px}
+.left-col .grade-btn,.left-col .mode-btn{padding:5px 10px;font-size:.84rem}
+.left-col .progress-bar{padding:5px 12px;margin-bottom:6px;font-size:.88rem}
+.left-col .question-box{padding:8px 10px;margin-bottom:8px}
+.left-col .reading-text{font-size:1.6rem;margin:2px 0 4px}
+.left-col .sentence-text{font-size:1.15rem;line-height:1.5}
+.left-col .controls{gap:8px;margin-bottom:8px}
+.left-col .action-btn{font-size:.95rem;padding:9px 12px;flex:1 1 auto}
+.left-col .feedback-box{margin-top:6px;padding:10px;font-size:1rem}
+.left-col .toast-msg{padding:8px 12px;margin-bottom:8px;font-size:.92rem}
+.left-col .app-footer{margin-top:8px}
+/* 縦長（スマホ・縦持ちタブレット）では1列に戻す */
+@media (max-width:760px),(orientation:portrait){
+  body{overflow:auto}
+  .container{display:block;height:auto;min-height:100dvh;padding:10px}
+  .left-col{overflow:visible;padding-right:0}
+  .right-col{margin-top:10px}
+  .canvas-area{width:min(420px,100%)}
+}
 </style>  
 </head>  
 <body>  
-<div class="container">  
+<div class="container" id="appRoot">
+<div class="left-col">  
   <h1 id="appTitle">✏️ しょうがくせい てがきかんじドリル</h1>
   <p class="help-note">よみがなと れいぶんを みて、みどりの わくの中に かんじを かこう。かきおわったら「こたえあわせ」を おしてね。</p>  
   <div class="reward-bar">  
@@ -129,11 +166,6 @@ button:focus-visible{outline:3px solid #0d47a1;outline-offset:3px}
       <div class="sentence-text" id="sentenceText"></div>  
     </div>  
     <div class="loading-msg" id="loadingMsg" role="status" aria-live="polite">おてほんを よみこみちゅう...</div>  
-    <div class="canvas-area" role="group" aria-label="漢字を書く場所">  
-      <canvas id="drawCanvas" width="380" height="380" aria-label="指またはマウスで漢字を書くキャンバス"></canvas>  
-      <svg id="guideSvg" viewBox="0 0 109 109"></svg>  
-      <div class="stroke-count-badge" id="strokeBadge" aria-live="polite">0 かく</div>  
-    </div>  
     <div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>  
     <div class="controls" id="drawControls">  
       <button class="action-btn btn-undo" id="undoBtn" onclick="undoStroke()">↩️ 1かく もどる</button>  
@@ -158,8 +190,16 @@ button:focus-visible{outline:3px solid #0d47a1;outline-offset:3px}
       <button class="action-btn btn-retry-wrong" id="retryWrongBtn" style="display:none" onclick="startWrongReview()"></button>  
       <button class="action-btn btn-check" id="restartBtn" onclick="startNewSet()">🔄 もういちど ちょうせんする</button>  
     </div>  
-  </div>  
+  </div>
+</div><!-- /left-col -->
+<div class="right-col" id="canvasPane">
+    <div class="canvas-area" role="group" aria-label="漢字を書く場所">  
+      <canvas id="drawCanvas" width="380" height="380" aria-label="指またはマウスで漢字を書くキャンバス"></canvas>  
+      <svg id="guideSvg" viewBox="0 0 109 109"></svg>  
+      <div class="stroke-count-badge" id="strokeBadge" aria-live="polite">0 かく</div>  
+    </div>  
 </div>
+</div><!-- /container -->
 
 <script>  
 // ==========================================================  
@@ -764,6 +804,7 @@ function showToast(msg){
   if(toastTimer) clearTimeout(toastTimer);  
   toastTimer=setTimeout(function(){ t.style.display='none'; },2600);  
 }  
+function setCanvasPane(show){ var r=document.getElementById('appRoot'); if(r) r.classList.toggle('no-canvas',!show); }
 function hideToast(){ $('toastMsg').style.display='none'; if(toastTimer) clearTimeout(toastTimer); }
 
 function changeGrade(g,btn){  
@@ -788,14 +829,14 @@ function startNewSet(custom){
       ? KANJI_DATA.filter(function(i){ return i[4]===true; })  
       : KANJI_DATA.filter(function(i){ return i[3]===Number(currentGrade); });  
     if(pool.length===0){  
-      $('quizScreen').style.display='none'; $('resultScreen').style.display='none';var n=$('emptyNotice'); n.style.display='block'; n.textContent=currentGrade+'年生の漢字データは準備中です。';  
+      setCanvasPane(false); $('quizScreen').style.display='none'; $('resultScreen').style.display='none';var n=$('emptyNotice'); n.style.display='block'; n.textContent=currentGrade+'年生の漢字データは準備中です。';  
       return;  
     }  
     questions = pool.slice().sort(function(){ return Math.random()-0.5; }).slice(0,Math.min(setSize,pool.length));  
   }  
   $('emptyNotice').style.display='none';  
   currentIndex=0; results=[];  
-  $('resultScreen').style.display='none'; $('quizScreen').style.display='block';  
+  $('resultScreen').style.display='none'; $('quizScreen').style.display='block'; setCanvasPane(true);  
   loadQuestion();  
 }  
 function startWrongReview(){  
@@ -1058,7 +1099,7 @@ function nextQuestion(){ currentIndex++; if(currentIndex<questions.length) loadQ
 
 function showFinalResult(){  
   var u=isUpper();  
-  $('quizScreen').style.display='none'; $('resultScreen').style.display='block';  
+  $('quizScreen').style.display='none'; $('resultScreen').style.display='block'; setCanvasPane(false);  
   var total=results.length, ok=results.filter(function(r){ return r.isCorrect; }).length, ng=total-ok;  
   $('finalScoreText').textContent = u ? total+'問中 '+ok+'問 正解！' : total+'もんちゅう '+ok+'もん せいかい！';  
   $('hanamaruIcon').textContent=ok===total?'💮':(ok>=Math.ceil(total*.6)?'🎉':'🌱');var rb=$('retryWrongBtn');  
