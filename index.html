@@ -91,10 +91,10 @@ button:focus-visible{outline:3px solid #0d47a1;outline-offset:3px}
 /* ===== Chromebook 1画面レイアウト：左=設定・問題 / 右=手書き枠 ===== */
 html,body{height:100%}
 body{padding:0;display:block;overflow:hidden}
-.container{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding:10px 12px;display:grid;grid-template-columns:minmax(300px,38%) minmax(0,1fr);gap:14px;text-align:center}
+.container{max-width:none;width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none;padding:8px 10px;display:grid;grid-template-columns:minmax(280px,600px) min(calc(100vh - 20px),calc(100vw - 330px));grid-template-columns:minmax(280px,600px) min(calc(100dvh - 20px),calc(100vw - 330px));justify-content:center;gap:8px;text-align:center}
 .left-col{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
-.right-col{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
-.canvas-area{width:min(100%,calc(100vh - 44px));width:min(100%,calc(100dvh - 44px));height:auto;max-width:100%;margin:0;aspect-ratio:1/1}
+.right-col{min-width:0;min-height:0;display:flex;align-items:center;justify-content:flex-start}
+.canvas-area{width:100%;height:auto;max-width:100%;margin:0;aspect-ratio:1/1}
 .container.no-canvas{grid-template-columns:minmax(0,680px);justify-content:center}
 .container.no-canvas .right-col{display:none}
 /* 左列をコンパクトに */
@@ -141,6 +141,10 @@ body{padding:0;display:block;overflow:hidden}
   .reward-modal-content .privacy-box{padding:6px 10px;font-size:.82rem;margin-bottom:8px}
   .reward-modal-content .review-chip{font-size:1.1rem;padding:1px 6px}
 }
+.left-col #feedbackMessage{white-space:nowrap;font-size:.95rem}
+@media (max-width:760px),(orientation:portrait){ .left-col #feedbackMessage{white-space:normal} }
+.review-chip{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.review-chip small{font-size:.55rem;letter-spacing:1px;color:#ab47bc;font-weight:normal}
 </style>  
 </head>  
 <body>  
@@ -157,7 +161,7 @@ body{padding:0;display:block;overflow:hidden}
       <h2 style="margin-top:0;color:#e65100" id="modalTitle">🏆 がんばりスタンプ帳</h2>  
       <div id="modalSummary" style="font-weight:bold;margin-bottom:12px"></div>  
       <div id="modalGradeList" style="margin-bottom:16px"></div>  
-      <div style="margin-bottom:12px"><div id="modalReviewTitle" style="font-weight:bold;margin-bottom:6px"></div><div id="modalReviewList"></div></div>
+      <div style="margin-bottom:12px"><div id="modalReviewTitle" style="font-weight:bold;margin-bottom:2px"></div><div id="modalReviewHint" style="font-size:.78rem;color:#78909c;margin-bottom:6px"></div><div id="modalReviewList"></div></div>
       <div class="privacy-box" id="modalPrivacy"></div>
       <div style="margin-bottom:14px">
         <button class="action-btn btn-clear" id="eraseBtn" onclick="askErase()">🗑️ きろくを ぜんぶ けす</button>
@@ -1060,7 +1064,7 @@ function checkAnswer(){
 
   // お手本が取れなかった場合：正解扱いにせず、自分で見くらべてもらう（記録にも数えない）  
   if(currentRefStrokes.length===0){  
-    showResultFeedback('info', u?'お手本を読み込めませんでした。上の漢字と見くらべて、自分で確かめましょう。':'おてほんが よみこめなかったよ。したの かんじと みくらべてみよう。', target);  
+    showResultFeedback('info', u?'お手本を読み込めません。自分で見くらべてね。':'おてほんが よめないよ。じぶんで みくらべてね。', target);  
     return;  
   }
 
@@ -1079,22 +1083,22 @@ function checkAnswer(){
     if(ok){ colors.push('#2e7d32'); continue; }  
     colors.push('#e53935');  
     if(firstErr) continue;  
-    if(dR<25 && dR<dN){ firstErr = u ? (i+1)+'画目の書く向きが逆です！' : (i+1)+'かくめの かく むきが ぎゃくだよ！'; }  
+    if(dR<25 && dR<dN){ firstErr = u ? (i+1)+'画目は書く向きが逆です！' : (i+1)+'かくめは むきが ぎゃくだよ！'; }  
     else {  
       var other=-1;  
       for(var j=0;j<expected;j++){ if(j!==i && dist(us,currentRefStrokes[j])<23 && dirSim(us,currentRefStrokes[j])>0.3){ other=j; break; } }  
-      if(other!==-1) firstErr = u ? (i+1)+'画目は、本当は'+(other+1)+'画目に書く線です！' : (i+1)+'かくめは、ほんとうは '+(other+1)+'かくめに かく せんだよ！';  
-      else firstErr = u ? (i+1)+'画目の形や書き始めの場所が違います！' : (i+1)+'かくめの かたちや ばしょが ちがうよ！';  
+      if(other!==-1) firstErr = u ? (i+1)+'画目は本当は'+(other+1)+'画目です！' : (i+1)+'かくめは ほんとうは '+(other+1)+'かくめだよ！';  
+      else firstErr = u ? (i+1)+'画目は形が違います！' : (i+1)+'かくめは かたちが ちがうよ！';  
     }  
   }  
   for(var k=n;k<actual;k++) colors.push('#e53935');  
   redrawCanvas(colors);
 
   if(actual!==expected){  
-    var ct = u ? '画数が違います！（正しくは '+expected+'画）' : 'かくすうが ちがうよ！（ただしくは '+expected+'かく）';  
-    showResultFeedback('ng', firstErr ? ct+'<br>'+(u?'また、':'あと、')+firstErr : ct, target);  
+    var ct = u ? '画数が違います！（'+expected+'画）' : 'かくすうが ちがうよ！（'+expected+'かく）';  
+    showResultFeedback('ng', ct, target);  
   } else if(firstErr){ showResultFeedback('ng', firstErr, target); }  
-  else showResultFeedback('ok', u?'大正解！書き順も画数もばっちりです！':'だいせいかい！ かきじゅんも かくすうも ばっちり！', target);  
+  else showResultFeedback('ok', u?'大正解！ばっちり！':'だいせいかい！ ばっちり！', target);  
 }
 
 function showResultFeedback(kind,msg,target){  
@@ -1111,7 +1115,9 @@ function showResultFeedback(kind,msg,target){
   touchLastUse();
   if(kind==='ok'){
     recordCorrectAnswer(target,questions[currentIndex][3]);
-    if(recordReviewResult(target,true)==='cleared' && dueSet[target]) $('feedbackMessage').innerHTML+='<br>🌟 '+(isUpper()?'復習クリア！この漢字はもう大丈夫です！':'ふくしゅう クリア！ もう だいじょうぶ！');
+    var st=recordReviewResult(target,true);
+    if(st==='cleared') $('feedbackMessage').innerHTML+=' 🌟 '+(isUpper()?'復習クリア！':'ふくしゅう クリア！');
+    else if(st==='up') $('feedbackMessage').innerHTML+=' 🔁 '+lastStreak+'/'+REVIEW_CLEAR;
   } else { playStrokeAnimation(); recordReviewResult(target,false); }  
 }
 
@@ -1209,9 +1215,11 @@ function closeRewardModal(){ $('rewardModal').style.display='none'; }
 
 // ---------- 苦手漢字の自動復習 ＆ 記録の自動削除 ----------
 // 保存するのは「漢字ごとの まちがえた回数(m)・最後に書いた日(d)」だけ。名前などは一切持たない。
-// m は まちがえると +1、べつの日に正解すると -1、0になると記録から消える（＝ふくしゅうクリア）。
+// m=まちがえた回数 / c=れんぞくで正解した回数（まちがえると0に戻る）/ d=最後に書いた日。
+// 3回れんぞくで正解すると記録から消える（＝ふくしゅうクリア）。
 const REVIEW_KEY='kanji_drill_review_v1', LASTUSE_KEY='kanji_drill_lastuse_v1';
-const EXPIRE_DAYS=30, REVIEW_MAX_IN_SET=2, MISS_CAP=5;
+const EXPIRE_DAYS=30, REVIEW_MAX_IN_SET=2, MISS_CAP=5, REVIEW_CLEAR=3;
+let lastStreak=0;
 let dueSet={};
 function dayNum(str){ var p=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||''); return p ? Math.floor(Date.UTC(+p[1],+p[2]-1,+p[3])/86400000) : NaN; }
 function touchLastUse(){ safeStore.setItem(LASTUSE_KEY,todayStr()); }
@@ -1231,10 +1239,10 @@ function saveReview(d){ try{ safeStore.setItem(REVIEW_KEY,JSON.stringify(d)); }c
 function recordReviewResult(k,ok){
   var d=loadReview(), t=todayStr(), e=d[k], res='none';
   if(!ok){
-    d[k]={m:e?Math.min((e.m|0)+1,MISS_CAP):1, d:t}; res='miss';
-  } else if(e && e.d!==t){            // 同じ日の正解ではクリアにしない（日をあけて思い出せるか見る）
-    var m=(e.m|0)-1;
-    if(m<=0){ delete d[k]; res='cleared'; } else { d[k]={m:m,d:t}; res='down'; }
+    d[k]={m:e?Math.min((e.m|0)+1,MISS_CAP):1, c:0, d:t}; res='miss';
+  } else if(e){
+    var c=(e.c|0)+1; lastStreak=c;
+    if(c>=REVIEW_CLEAR){ delete d[k]; res='cleared'; } else { d[k]={m:e.m|0, c:c, d:t}; res='up'; }
   } else return 'none';
   saveReview(d); renderReviewBtn(); return res;
 }
@@ -1270,7 +1278,13 @@ function renderModalReview(){
   $('modalReviewTitle').textContent = u ? '🔁 復習する漢字（'+keys.length+'字）' : '🔁 ふくしゅう する かんじ（'+keys.length+'じ）';
   var box=$('modalReviewList'); box.textContent='';
   if(!keys.length){ box.textContent = u ? 'いまは ありません。' : 'いまは ないよ。'; }
-  keys.slice(0,40).forEach(function(k){ var c=document.createElement('span'); c.className='review-chip'; c.textContent=k; box.appendChild(c); });
+  $('modalReviewHint').textContent = u ? '3回れんぞくで正解すると、ここから消えます。' : '3かい れんぞくで せいかいすると、ここから きえるよ。';
+  keys.slice(0,40).forEach(function(k){
+    var n=Math.min(d[k].c|0,REVIEW_CLEAR-1), c=document.createElement('span'); c.className='review-chip';
+    c.appendChild(document.createTextNode(k));
+    var sm=document.createElement('small'); sm.textContent='●'.repeat(n)+'○'.repeat(REVIEW_CLEAR-n); c.appendChild(sm);
+    box.appendChild(c);
+  });
   $('modalPrivacy').textContent='🔒 '+privacyText();
   $('eraseBtn').textContent = u ? '🗑️ 記録を全部消す' : '🗑️ きろくを ぜんぶ けす';
   $('eraseAsk').textContent = u ? '本当に全部消しますか？（スタンプも復習も消えます）' : 'ほんとうに ぜんぶ けす？（スタンプも ふくしゅうも きえるよ）';
