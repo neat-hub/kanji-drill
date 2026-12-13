@@ -145,17 +145,84 @@ body{padding:0;display:block;overflow:hidden}
 @media (max-width:760px),(orientation:portrait){ .left-col #feedbackMessage{white-space:normal} }
 .review-chip{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
 .review-chip small{font-size:.55rem;letter-spacing:1px;color:#ab47bc;font-weight:normal}
+
+/* ===== スマホモード（📱ボタンで ON / OFF） ===== */
+.phone-only{display:none}
+.settings-sheet{display:contents}
+.sheet-backdrop{display:none}
+.phone-toggle-btn{padding:6px 12px;font:inherit;font-size:.86rem;font-weight:bold;border:2px solid #7e57c2;background:#fff;color:#5e35b1;border-radius:999px;cursor:pointer;touch-action:manipulation}
+.phone-toggle-btn.on{background:#5e35b1;color:#fff}
+.sheet-handle{text-align:center;font-size:.78rem;font-weight:bold;color:#1565c0;padding:2px 0 4px;cursor:pointer}
+.sheet-handle::before{content:"";display:block;width:46px;height:5px;border-radius:3px;background:#90a4ae;margin:0 auto 5px}
+html.phone-root{overscroll-behavior:none}
+body.phone-mode{height:100vh;height:100dvh;overflow:hidden;padding:0;overscroll-behavior:none}
+body.phone-mode .phone-only{display:block}
+body.phone-mode .container{display:flex;flex-direction:column;gap:4px;height:100vh;height:100dvh;min-height:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));overflow:hidden;border-radius:0}
+body.phone-mode .left-col{display:contents}
+body.phone-mode #quizScreen:not([style*="display: none"]){display:contents!important}
+body.phone-mode .help-note,body.phone-mode #privacyNote,body.phone-mode #appTitle{display:none}
+
+/* 上から：ボタン → すすみぐあい → もんだい → 手書き枠（大きく）→ ボタン（こたえあわせ／つぎへ） */
+body.phone-mode .phone-bar{order:1;flex:0 0 auto}
+body.phone-mode .phone-open-btn{width:100%;min-height:40px;font:inherit;font-size:.95rem;font-weight:bold;color:#1565c0;background:#e3f2fd;border:2px solid #90caf9;border-radius:12px;cursor:pointer;touch-action:manipulation}
+body.phone-mode .empty-notice{order:2;flex:0 0 auto;margin:0}
+body.phone-mode .progress-bar{order:3;flex:0 0 auto;margin:0;padding:4px 10px;font-size:.85rem;flex-wrap:nowrap}
+body.phone-mode .question-box{order:4;flex:0 0 auto;margin:0;padding:6px 8px;border-width:2px}
+body.phone-mode .reading-label{font-size:.75rem;padding:1px 10px}
+body.phone-mode .reading-text{font-size:1.5rem;margin:2px 0 3px}
+body.phone-mode .sentence-text{font-size:1.1rem;line-height:1.45}
+body.phone-mode .right-col{order:5;flex:1 1 0;min-height:0;min-width:0;margin:0;justify-content:center;align-items:center;container-type:size}
+body.phone-mode .canvas-area{width:min(100cqw,100cqh);height:auto;aspect-ratio:1/1;max-width:100%;margin:0;border-width:3px}
+@supports not (width:1cqw){ body.phone-mode .canvas-area{width:min(100%,50dvh)} }
+body.phone-mode #drawControls{order:6;flex:0 0 auto;margin:0;gap:6px;flex-wrap:nowrap}
+body.phone-mode #drawControls .action-btn{flex:1 1 0;min-height:52px;padding:6px 4px;font-size:.9rem}
+body.phone-mode #drawControls .btn-check{flex:1.6 1 0;font-size:1.08rem}
+body.phone-mode .feedback-box{order:7;flex:0 0 auto;margin:0;padding:6px 8px;font-size:.95rem;line-height:1.35}
+body.phone-mode .feedback-box .controls{margin-top:6px!important;gap:6px;flex-wrap:nowrap}
+body.phone-mode .feedback-box .action-btn{flex:1 1 0;min-height:50px;padding:6px 4px;font-size:.92rem}
+body.phone-mode .feedback-box .btn-next{flex:1.4 1 0}
+body.phone-mode #answerKanjiDisplay{margin-top:2px!important;font-size:1rem!important}
+body.phone-mode #answerKanjiDisplay strong{font-size:1.6rem!important}
+body.phone-mode .result-screen{order:8;flex:1 1 0;min-height:0;overflow-y:auto}
+body.phone-mode .hanamaru{font-size:3.5rem;margin:4px 0}
+body.phone-mode .score-text{font-size:1.4rem;margin-bottom:8px}
+/* おしらせは画面にかぶせて出す（手書き枠の大きさが変わらない） */
+body.phone-mode .toast-msg{position:fixed;top:52px;left:8px;right:8px;z-index:60;margin:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+body.phone-mode .loading-msg{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:50;margin:0;background:#fff;padding:3px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:.8rem;white-space:nowrap}
+
+/* 上からおりてくる「もんだいを えらぶ」パネル（うえにスワイプで消える） */
+body.phone-mode .settings-sheet{display:block;position:fixed;top:0;left:0;right:0;z-index:35;max-height:92dvh;overflow-y:auto;background:#f8fbff;border-bottom:3px solid #bbdefb;border-radius:0 0 18px 18px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 6px;box-shadow:0 6px 20px rgba(0,0,0,.28);transform:translateY(-115%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+body.phone-mode.settings-open .settings-sheet{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
+body.phone-mode .settings-sheet .reward-bar{margin:0 0 8px;padding:6px 10px;font-size:.85rem}
+body.phone-mode .settings-sheet .grade-bar,body.phone-mode .settings-sheet .settings-bar{gap:6px;margin-bottom:8px}
+body.phone-mode .settings-sheet .grade-btn,body.phone-mode .settings-sheet .mode-btn,body.phone-mode .settings-sheet .phone-toggle-btn{padding:8px 12px;font-size:.92rem;min-height:40px}
+body.phone-mode .settings-sheet .btn-stamp-book{min-height:38px}
+body.phone-mode .settings-sheet .privacy-note{margin:2px 0 4px;text-align:center}
+body.phone-mode .sheet-backdrop{display:block;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+body.phone-mode.settings-open .sheet-backdrop{opacity:1;pointer-events:auto}
+
+@media (orientation:portrait) and (min-height:700px){
+  body.phone-mode .reading-text{font-size:1.9rem}
+  body.phone-mode .sentence-text{font-size:1.3rem}
+  body.phone-mode .question-box{padding:10px 10px}
+}
+/* スマホを よこむきに したとき：左にボタン類、右に手書き枠 */
+@media (orientation:landscape) and (max-height:520px){
+  body.phone-mode .container{display:grid;grid-template-columns:minmax(200px,1fr) min(calc(100dvh - 12px),55vw);grid-template-rows:auto auto auto auto 1fr;gap:4px 8px;align-content:stretch}
+  body.phone-mode .right-col{grid-column:2;grid-row:1/-1}
+  body.phone-mode .phone-bar,body.phone-mode .empty-notice,body.phone-mode .progress-bar,body.phone-mode .question-box,body.phone-mode #drawControls,body.phone-mode .feedback-box{grid-column:1}
+  body.phone-mode .result-screen{grid-column:1/-1}
+  body.phone-mode .reading-text{font-size:1.3rem}
+  body.phone-mode .sentence-text{font-size:1rem}
+}
 </style>  
 </head>  
 <body>  
 <div class="container" id="appRoot">
 <div class="left-col">  
+  <div class="phone-bar phone-only" id="phoneBar"><button type="button" class="phone-open-btn" id="settingsOpenBtn" onclick="toggleSettingsSheet()">⚙️ もんだいを えらぶ</button></div>
   <h1 id="appTitle">✏️ しょうがくせい てがきかんじドリル</h1>
   <p class="help-note">よみがなと れいぶんを みて、みどりの わくの中に かんじを かこう。かきおわったら「こたえあわせ」を おしてね。</p>  
-  <div class="reward-bar">  
-    <div><span class="reward-badge" id="todayCountBadge"></span><span class="reward-badge" id="gradeMasterBadge"></span></div>  
-    <button class="btn-stamp-book" id="stampBookBtn" onclick="openRewardModal()">🏆 きろくを見る</button>  
-  </div>  
   <div class="reward-modal" id="rewardModal" onclick="if(event.target===this)closeRewardModal()">  
     <div class="reward-modal-content">  
       <h2 style="margin-top:0;color:#e65100" id="modalTitle">🏆 がんばりスタンプ帳</h2>  
@@ -178,6 +245,11 @@ body{padding:0;display:block;overflow:hidden}
       <button class="action-btn btn-next" onclick="closeRewardModal()">とじる</button>  
     </div>  
   </div>  
+  <div class="settings-sheet" id="settingsSheet">
+  <div class="reward-bar">  
+    <div><span class="reward-badge" id="todayCountBadge"></span><span class="reward-badge" id="gradeMasterBadge"></span></div>  
+    <button class="btn-stamp-book" id="stampBookBtn" onclick="openRewardModal()">🏆 きろくを見る</button>  
+  </div>  
   <div class="grade-bar">  
     <button class="grade-btn active" onclick="changeGrade('1',this)">1ねん</button>  
     <button class="grade-btn" onclick="changeGrade('2',this)">2ねん</button>  
@@ -191,7 +263,11 @@ body{padding:0;display:block;overflow:hidden}
     <button class="mode-btn active" id="btnSet5" onclick="changeSetSize(5,this)">1かい 5もん</button>  
     <button class="mode-btn" id="btnSet10" onclick="changeSetSize(10,this)">1かい 10もん</button>
     <button class="mode-btn review-btn" id="reviewBtn" onclick="startReviewSet()">🔁 ふくしゅう</button>  
+    <button type="button" class="phone-toggle-btn" id="phoneModeBtn" onclick="togglePhoneMode()">📱 スマホ表示</button>
   </div>  
+    <div class="sheet-handle phone-only" id="settingsHandle" onclick="closeSettingsSheet()">えらんだら ⬆ うえに スワイプ（タップでも OK）</div>
+    <p class="privacy-note phone-only" id="privacyNote2"></p>
+  </div>
   <div class="empty-notice" id="emptyNotice"></div>
 
   <div id="quizScreen">  
@@ -237,6 +313,7 @@ body{padding:0;display:block;overflow:hidden}
     </div>  
 </div>
 </div><!-- /container -->
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="closeSettingsSheet()"></div>
 
 <script>  
 // ==========================================================  
@@ -1299,9 +1376,72 @@ function doErase(){
   var e=$('eraseDone'); e.textContent=isUpper()?'✅ 記録を消しました。':'✅ きろくを けしたよ。'; e.style.display='block';
 }
 
+// ---------- スマホモード（📱）：手書き枠からこたえあわせボタンまで 1画面に。もんだい選びは スワイプで しまえる ----------
+let swipeJustHappened = false;
+function isPhoneMode(){ return document.body.classList.contains('phone-mode'); }
+function setPhoneMode(on){
+  document.body.classList.toggle('phone-mode', on);
+  document.documentElement.classList.toggle('phone-root', on);
+  document.body.classList.toggle('settings-open', on);   // はじめは「もんだいを えらぶ」を開いておく
+  var b=$('phoneModeBtn'); if(b) b.classList.toggle('on', on);
+  var ac=$('appRoot'); if(ac) ac.scrollTop=0;
+  redrawCanvas();
+}
+function togglePhoneMode(){
+  var on=!isPhoneMode(); setPhoneMode(on);
+  if(on) showToast(isUpper()?'📱 スマホ用の表示にしました。もう一度 📱 を押すと戻ります':'📱 スマホようの ひょうじに したよ。もういちど 📱を おすと もどるよ');
+}
+function openSettingsSheet(){ if(isPhoneMode()) document.body.classList.add('settings-open'); }
+function closeSettingsSheet(){ document.body.classList.remove('settings-open'); }
+function toggleSettingsSheet(){ if(document.body.classList.contains('settings-open')) closeSettingsSheet(); else openSettingsSheet(); }
+
+function attachSwipe(el, dir, onSwipe){
+  if(!el) return;
+  var sx=0, sy=0, tracking=false;
+  el.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){ tracking=false; return; }
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY; tracking=true;
+  },{passive:true});
+  el.addEventListener('touchend',function(e){
+    if(!tracking) return; tracking=false;
+    var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    var okDir = dir==='up' ? dy<-45 : dy>45;
+    if(okDir && Math.abs(dy)>Math.abs(dx)*1.3){
+      swipeJustHappened=true;                       // スワイプ直後に ボタンが 押されたことになるのを防ぐ
+      setTimeout(function(){ swipeJustHappened=false; },400);
+      onSwipe();
+    }
+  },{passive:true});
+  el.addEventListener('touchcancel',function(){ tracking=false; },{passive:true});
+}
+
+// ことばの切りかえ（5・6年は漢字まじり）と、きろくの説明文をパネルにも出す
+const _baseUpdateUILanguage = updateUILanguage;
+updateUILanguage = function(){
+  _baseUpdateUILanguage();
+  var u=isUpper();
+  $('settingsOpenBtn').textContent = u ? '⚙️ 問題を選ぶ' : '⚙️ もんだいを えらぶ';
+  $('settingsHandle').textContent = u ? '選んだら ⬆ 上にスワイプ（タップでも OK）' : 'えらんだら ⬆ うえに スワイプ（タップでも OK）';
+  $('phoneModeBtn').textContent = u ? '📱 スマホ表示' : '📱 スマホひょうじ';
+};
+const _baseRenderPrivacyNote = renderPrivacyNote;
+renderPrivacyNote = function(){
+  _baseRenderPrivacyNote();
+  var a=$('privacyNote'), b=$('privacyNote2'); if(a&&b) b.textContent=a.textContent;
+};
+
+function initPhoneMode(){
+  document.addEventListener('click',function(e){ if(swipeJustHappened){ e.stopPropagation(); e.preventDefault(); } },true);
+  attachSwipe($('settingsSheet'),'up',closeSettingsSheet);   // うえに スワイプ → もんだいパネルを しまう
+  attachSwipe($('phoneBar'),'down',openSettingsSheet);       // うえの ボタンを したに スワイプ → ひらく
+  // はじめて開いたとき：スマホ（画面の短い辺が500px以下のタッチ端末）なら自動でON
+  var looksLikePhone = Math.min(window.innerWidth,window.innerHeight)<=500 && ('ontouchstart' in window || navigator.maxTouchPoints>0);
+  setPhoneMode(looksLikePhone);
+}
+
 // ---------- 起動 ----------  
 function initApp(){  
-  try { purgeIfExpired(); setupCanvasEvents(); updateUILanguage(); startNewSet(); }  
+  try { purgeIfExpired(); setupCanvasEvents(); initPhoneMode(); updateUILanguage(); startNewSet(); }  
   catch(err){ console.error('初期化エラー:',err); showToast('起動中に問題が発生しました。再読み込みしてください。'); }  
 }  
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initApp); else initApp();  
